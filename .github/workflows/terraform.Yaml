@@ -17,11 +17,9 @@ jobs:
 
     steps:
 
-      # 1. Checkout GitHub Repository
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      # 2. Login to Azure using hardcoded Service Principal
       - name: Azure Login
         uses: azure/login@v2
         with:
@@ -33,22 +31,27 @@ jobs:
               "tenantId": "fde3126b-b5b9-4d9e-ab0c-f949118194f2"
             }
 
-      # 3. Setup Terraform
+      - name: Check Azure Account
+        run: az account show
+
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
 
-      # 4. Terraform Init
+      - name: Set Terraform Azure Credentials
+        run: |
+          echo "ARM_CLIENT_ID=${{ secrets.AZURE_CLIENT_ID }}" >> $GITHUB_ENV
+          echo "ARM_CLIENT_SECRET=${{ secrets.AZURE_CLIENT_SECRET }}" >> $GITHUB_ENV
+          echo "ARM_SUBSCRIPTION_ID=${{ secrets.AZURE_SUBSCRIPTION_ID }}" >> $GITHUB_ENV
+          echo "ARM_TENANT_ID=${{ secrets.AZURE_TENANT_ID }}" >> $GITHUB_ENV
+
       - name: Terraform Init
         run: terraform init
 
-      # 5. Terraform Format
       - name: Terraform Format
         run: terraform fmt -check
 
-      # 6. Terraform Validate
       - name: Terraform Validate
         run: terraform validate
 
-      # 7. Terraform Plan
       - name: Terraform Plan
         run: terraform plan
