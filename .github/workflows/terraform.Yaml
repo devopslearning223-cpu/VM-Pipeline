@@ -1,9 +1,10 @@
-name: Terraform VM Deployment
+name: Terraform Plan
 
 on:
   push:
     branches:
       - VM
+     
 
   workflow_dispatch:
 
@@ -11,31 +12,25 @@ permissions:
   contents: read
 
 jobs:
-  terraform:
-    name: Terraform VM Deployment
+
+  terraform-plan:
+
+    name: Terraform Plan
     runs-on: ubuntu-latest
 
     steps:
 
-      # --------------------------------------------------
-      # 1. Checkout GitHub Repository
-      # --------------------------------------------------
+      # 1. Checkout Code
       - name: Checkout Code
         uses: actions/checkout@v4
 
 
-      # --------------------------------------------------
-      # 2. Setup Terraform
-      # --------------------------------------------------
+      # 2. Install Terraform
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
-        with:
-          terraform_version: latest
 
 
-      # --------------------------------------------------
-      # 3. Azure Login
-      # --------------------------------------------------
+      # 3. Azure Login - HARD CODED
       - name: Azure Login
         uses: azure/login@v2
         with:
@@ -48,40 +43,38 @@ jobs:
             }
 
 
-      # --------------------------------------------------
-      # 4. Set Azure Credentials for Terraform
-      # --------------------------------------------------
-      - name: Set Terraform Azure Credentials
+      # 4. Check Azure Login
+      - name: Check Azure Account
         run: |
-          echo "ARM_CLIENT_ID=${{ secrets.AZURE_CLIENT_ID }}" >> $GITHUB_ENV
-          echo "ARM_CLIENT_SECRET=${{ secrets.AZURE_CLIENT_SECRET }}" >> $GITHUB_ENV
-          echo "ARM_SUBSCRIPTION_ID=${{ secrets.AZURE_SUBSCRIPTION_ID }}" >> $GITHUB_ENV
-          echo "ARM_TENANT_ID=${{ secrets.AZURE_TENANT_ID }}" >> $GITHUB_ENV
+          az account show
 
 
-      # --------------------------------------------------
-      # 5. Terraform Init
-      # --------------------------------------------------
+      # 5. Terraform Format
+      - name: Terraform Format
+        run: |
+          terraform fmt -check -recursive
+
+
+      # 6. Terraform Init
       - name: Terraform Init
-        run: terraform init
+        run: |
+          terraform init
 
 
-      # --------------------------------------------------
-      # 6. Terraform Format Check
-      # --------------------------------------------------
-      - name: Terraform Format Check
-        run: terraform fmt -check
-
-
-      # --------------------------------------------------
       # 7. Terraform Validate
-      # --------------------------------------------------
       - name: Terraform Validate
-        run: terraform validate
+        run: |
+          terraform validate
 
 
-      # --------------------------------------------------
       # 8. Terraform Plan
-      # --------------------------------------------------
       - name: Terraform Plan
-        run: terraform plan -out=tfplan
+        run: |
+          terraform plan -var-file="terraform.tfvars"
+          # --------------------------------------------------
+      # 9. Terraform Apply
+      # --------------------------------------------------
+
+      - name: Terraform Apply
+        run: |
+          terraform apply -auto-approve -var-file="terraform.tfvars"
